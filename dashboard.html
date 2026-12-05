@@ -62,7 +62,7 @@
     .settings-toggle input{accent-color:#a78bfa;width:17px;height:17px;margin-top:2px}
     .settings-toggle b{display:block;font-size:11px}.settings-toggle small{display:block;color:#9995a8;font-size:9px;line-height:1.6;margin-top:5px}
     .settings-field{display:grid;gap:8px;margin-top:14px;color:#c7c2d3;font-size:10px;font-weight:700}
-    .settings-field select{width:100%;max-width:450px;background:#0e0d15;color:#f5f4fa;border:1px solid #393448;border-radius:8px;padding:11px;font:inherit}
+    .settings-field select,.settings-field textarea{width:100%;max-width:560px;background:#0e0d15;color:#f5f4fa;border:1px solid #393448;border-radius:8px;padding:11px;font:inherit}.settings-field textarea{min-height:110px;resize:vertical;line-height:1.6}.settings-help{max-width:560px;color:#8f899e;font-size:9px;line-height:1.6;font-weight:400;margin-top:-3px}
     .settings-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
     .settings-actions button{border:0;cursor:pointer;font:inherit}.settings-actions button:disabled{opacity:.6;cursor:wait}
     #settings-feedback{font-size:10px;color:#b9a7ec}
@@ -128,6 +128,8 @@
           <div class="settings-top"><div><h3 id="selected-server-title">Server settings</h3><p>These settings only affect the selected server.</p></div><span class="micro-tag">LIVE CONTROL</span></div>
           <label class="settings-toggle"><input id="ai-chat-enabled" type="checkbox"><span><b>AI chat</b><small>Allow Kumo to respond when mentioned, when a message starts with “Kumo”, or when someone replies to it in the selected channel.</small></span></label>
           <label class="settings-field" for="ai-chat-channel">AI CHAT CHANNEL<select id="ai-chat-channel"><option value="">Choose a text channel</option></select></label>
+          <div class="settings-field"><label for="ticket-questions">🎫 SUPPORT TICKET QUESTIONS</label><textarea id="ticket-questions" placeholder="What do you need help with?&#10;Order number (if any)&#10;Tell us what happened"></textarea><small class="settings-help">Write one question per line. These are shown when a member opens a support ticket. Up to 5 questions, 45 characters each.</small></div>
+          <div class="settings-field"><label for="order-questions">🛒 ORDER CHECKOUT QUESTIONS</label><textarea id="order-questions" placeholder="Roblox username&#10;Any deadline or special instructions?"></textarea><small class="settings-help">Write one question per line. These appear after the customer builds their cart and chooses piloting. Up to 5 questions, 45 characters each.</small></div>
           <div class="settings-actions"><button class="button primary" id="save-server-settings" type="button">Save settings</button><span id="settings-feedback" role="status"></span></div>
         </div>
       </section>
@@ -247,7 +249,7 @@
             try{
               const updated=await request('/api/guilds/'+encodeURIComponent(guild.id)+'/settings',access,{
                 method:'PUT',headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({aiChatEnabled:enabled.checked,aiChatChannelId:select.value})
+                body:JSON.stringify({aiChatEnabled:enabled.checked,aiChatChannelId:select.value,ticketQuestions:document.getElementById('ticket-questions').value.split('\\n').map(x=>x.trim()).filter(Boolean).slice(0,5),orderQuestions:document.getElementById('order-questions').value.split('\\n').map(x=>x.trim()).filter(Boolean).slice(0,5)})
               });
               feedback.textContent=updated.settings.aiChatEnabled?'Saved — Kumo AI chat is ON.':'Saved — Kumo AI chat is OFF for this server.';
               action.textContent='Selected';
