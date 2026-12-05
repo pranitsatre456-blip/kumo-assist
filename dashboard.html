@@ -5,10 +5,11 @@
 <header class="nav wrap"><a class="brand" href="index.html"><span class="brand-mark">K</span><span>Kumo<span class="muted"> Assist</span></span></a><nav aria-label="Dashboard navigation"><a href="index.html">Home</a><a class="nav-cta" href="https://discord.com/oauth2/authorize?client_id=1577687549814505472&permissions=8&integration_type=0&scope=bot+applications.commands" target="_blank" rel="noopener noreferrer">Add bot ↗</a></nav></header>
 <main class="dashboard wrap">
   <div class="dashboard-title"><div><div class="eyebrow">KUMO ASSIST / CONTROL CENTRE</div><h1>Your dashboard.</h1><p>A preview of the workspace Kumo Assist is growing into.</p></div><span class="preview-pill"><i></i> PREVIEW</span></div>
-  <section class="dashboard-banner"><div class="banner-symbol">✦</div><div><b>Your control centre is getting ready.</b><p>Discord sign-in and per-server settings are still being connected. The live bot connection is now available.</p><span class="preview-tag" id="bot-connection-status">CHECKING BOT CONNECTION</span></div><a class="button primary" href="https://discord.com/oauth2/authorize?client_id=1577687549814505472&permissions=8&integration_type=0&scope=bot+applications.commands" target="_blank" rel="noopener noreferrer">Invite Kumo <span>↗</span></a></section>
+  <section class="dashboard-banner"><div class="banner-symbol">✦</div><div><b>Your control centre is getting ready.</b><p>Discord sign-in and per-server settings are still being connected. The live bot connection is now available.</p><span class="preview-tag" id="bot-connection-status">CHECKING BOT CONNECTION</span></div><a class="button primary" id="discord-login" href="#">Sign in with Discord <span>↗</span></a><a class="button secondary" href="https://discord.com/oauth2/authorize?client_id=1577687549814505472&permissions=8&integration_type=0&scope=bot+applications.commands" target="_blank" rel="noopener noreferrer">Invite Kumo</a></section>
   <div class="dashboard-layout">
     <aside class="dash-sidebar panel"><div class="dash-server"><div class="server-avatar">K</div><div><b>Kumo Assist</b><small>Workspace preview</small></div><span>⌄</span></div><div class="dash-label">WORKSPACE</div><a class="dash-link active" href="#overview"><span>⌂</span> Overview</a><a class="dash-link" href="#modules"><span>◇</span> Modules</a><a class="dash-link" href="#setup"><span>⚙</span> Setup guide</a><div class="sidebar-note"><span>✦</span><b>Built for communities</b><small>One place for the tools your server needs.</small></div></aside>
     <div class="dash-main">
+      <section id="servers" class="panel overview-panel"><div class="panel-head"><div><h2>Your servers</h2><p>Sign in to see servers where you have permission to manage them.</p></div></div><div class="overview-empty" id="server-auth-status"><div class="empty-orb">K</div><h3>Connect Discord</h3><p>Sign in with Discord to load your manageable servers and check whether Kumo Assist is installed.</p></div><div class="module-grid" id="guild-list" hidden></div></section>
       <section id="overview" class="panel overview-panel"><div class="panel-head"><div><h2>Overview</h2><p>Your Kumo Assist workspace at a glance.</p></div><span class="preview-tag">DESIGN PREVIEW</span></div><div class="overview-empty"><div class="empty-orb">K</div><h3>No server connected yet</h3><p>Live server data will appear here after secure Discord login and bot integration are implemented.</p><a class="text-link" href="#setup">View setup requirements →</a></div></section>
       <section id="modules" class="panel modules-panel"><div class="panel-head"><div><h2>Feature modules</h2><p>Planned areas of the Kumo toolkit.</p></div></div><div class="module-grid"><article><span class="module-icon">⌘</span><div><b>Moderation</b><small>Tools for server staff</small></div><em>PLANNED</em></article><article><span class="module-icon">✧</span><div><b>Welcome</b><small>Member onboarding</small></div><em>PLANNED</em></article><article><span class="module-icon">▤</span><div><b>Logging</b><small>Server activity records</small></div><em>PLANNED</em></article><article><span class="module-icon">◇</span><div><b>Roles</b><small>Role management tools</small></div><em>PLANNED</em></article></div></section>
       <section id="setup" class="panel setup-panel"><div class="panel-head"><div><h2>What needs connecting</h2><p>These are the next technical steps before this becomes a live dashboard.</p></div></div><ol class="setup-list"><li><span>01</span><div><b>Discord sign-in</b><small>Register OAuth2 redirect settings and implement a secure server-side login flow.</small></div><em>NOT CONNECTED</em></li><li><span>02</span><div><b>Bot backend</b><small>Connect a protected API to the running Kumo Assist bot and verify server permissions.</small></div><em>NOT CONNECTED</em></li><li><span>03</span><div><b>Live configuration</b><small>Store settings safely and apply changes only for servers the signed-in user can manage.</small></div><em>NOT CONNECTED</em></li></ol></section>
@@ -34,4 +35,121 @@
     status.textContent = 'BOT STATUS UNAVAILABLE';
   }
 })();
-</script></body></html>
+</script><script>
+(() => {
+  const API = 'https://2jpvw1p1pm.apps.bot-hosting.cloud';
+  const loginButton = document.getElementById('discord-login');
+  const botStatus = document.getElementById('bot-connection-status');
+  const authStatus = document.getElementById('server-auth-status');
+  const guildList = document.getElementById('guild-list');
+  if (loginButton) loginButton.href = API + '/api/auth/login';
+
+  const showMessage = (heading, detail) => {
+    if (!authStatus) return;
+    authStatus.hidden = false;
+    authStatus.replaceChildren();
+    const title = document.createElement('h3');
+    title.textContent = heading;
+    const paragraph = document.createElement('p');
+    paragraph.textContent = detail;
+    authStatus.append(title, paragraph);
+  };
+
+  const request = async (path, token, options = {}) => {
+    const headers = { Accept: 'application/json', ...(options.headers || {}) };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const response = await fetch(API + path, { ...options, headers, cache: 'no-store' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Request failed.');
+    return data;
+  };
+
+  const renderGuilds = guilds => {
+    guildList.replaceChildren();
+    guildList.hidden = false;
+    authStatus.hidden = true;
+    if (!guilds.length) {
+      showMessage('No manageable servers found', 'Your Discord account needs Manage Server or Administrator permission on a server.');
+      return;
+    }
+    for (const guild of guilds) {
+      const card = document.createElement('article');
+      const icon = document.createElement('span');
+      icon.className = 'module-icon';
+      icon.textContent = 'K';
+      const info = document.createElement('div');
+      const name = document.createElement('b');
+      name.textContent = guild.name;
+      const detail = document.createElement('small');
+      detail.textContent = guild.botInstalled ? 'Kumo Assist is installed' : 'Kumo Assist is not installed';
+      info.append(name, detail);
+      const action = document.createElement('button');
+      action.className = 'button secondary';
+      action.type = 'button';
+      action.textContent = guild.botInstalled ? 'Select server' : 'Not installed';
+      action.disabled = !guild.botInstalled;
+      action.addEventListener('click', async () => {
+        action.disabled = true;
+        action.textContent = 'Loading…';
+        try {
+          const data = await request('/api/guilds/' + encodeURIComponent(guild.id) + '/channels', sessionStorage.getItem('kumo_access_token'));
+          showMessage(guild.name + ' selected', data.channels.length + ' text channels found. Per-server settings are the next dashboard step.');
+          action.textContent = 'Selected';
+        } catch (error) {
+          action.textContent = 'Try again';
+          showMessage('Could not load this server', error.message);
+        } finally {
+          action.disabled = false;
+        }
+      });
+      card.append(icon, info, action);
+      guildList.append(card);
+    }
+  };
+
+  const start = async () => {
+    try {
+      const health = await request('/api/health');
+      if (botStatus) botStatus.textContent = health.bot.ready
+        ? 'BOT ONLINE · ' + health.bot.guildCount + ' SERVERS CONNECTED'
+        : 'HOST CONNECTED · BOT STARTING';
+      if (!health.dashboard.discordLogin && loginButton) {
+        loginButton.addEventListener('click', event => {
+          event.preventDefault();
+          showMessage('Discord sign-in setup pending', 'The OAuth client secret still needs to be added privately in Bot-Hosting environment settings.');
+        });
+      }
+
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      const ticket = fragment.get('ticket');
+      const authError = fragment.get('auth_error');
+      if (ticket) {
+        history.replaceState(null, '', location.pathname + location.search);
+        const redeemed = await request('/api/auth/redeem', null, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticket })
+        });
+        sessionStorage.setItem('kumo_access_token', redeemed.accessToken);
+      } else if (authError) {
+        history.replaceState(null, '', location.pathname + location.search);
+        showMessage('Discord sign-in failed', authError === 'oauth_not_configured'
+          ? 'Discord OAuth is not configured yet. Add the client secret privately in Bot-Hosting.'
+          : 'Please try signing in again.');
+      }
+
+      const token = sessionStorage.getItem('kumo_access_token');
+      if (!token) return;
+      const data = await request('/api/guilds', token);
+      renderGuilds(data.guilds);
+    } catch (error) {
+      if (error.message.includes('expired') || error.message.includes('Sign in')) sessionStorage.removeItem('kumo_access_token');
+      if (botStatus) botStatus.textContent = 'BOT STATUS UNAVAILABLE';
+      showMessage('Could not load dashboard', error.message || 'The bot API may be restarting. Refresh in a moment.');
+    }
+  };
+
+  start();
+})();
+</script>
+</body></html>
