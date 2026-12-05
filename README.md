@@ -10,17 +10,23 @@ Open `index.html` in a browser, or serve this folder with any static web server.
 
 The project is a static website. The current Render service publishes the repository root, so the HTML, CSS and JavaScript files are served directly. Pushes to the configured branch trigger the Render auto-deploy.
 
-## Current website capabilities
+## Dashboard connection
 
-- Responsive Kumo Assist homepage and feature overview
-- Discord bot invite buttons
-- Dashboard design preview and setup checklist
+- Responsive homepage and dashboard
+- Live bot health endpoint on Bot-Hosting.net
+- Discord OAuth2 login and manageable-server selection routes are implemented
+- The dashboard can identify which manageable servers already have Kumo Assist installed and load their text-channel list
 
-## Not connected yet
+### One-time OAuth setup still required
 
-The dashboard is intentionally labelled as a preview. Discord OAuth2 sign-in, server selection, live bot status, and server configuration are not implemented. Feature module cards describe planned areas and must not be treated as working bot features until the bot itself supports them.
+1. In the Discord Developer Portal, add this exact OAuth2 redirect URL:
+   `https://2jpvw1p1pm.apps.bot-hosting.cloud/api/auth/callback`
+2. In the Kumo Assist deployment's Bot-Hosting **Environment** tab, add `DASHBOARD_CLIENT_SECRET` as a secret using the OAuth2 client secret from the Discord application.
+3. Restart the deployment. The dashboard's Discord sign-in and server picker will then become available.
 
-To implement a live dashboard, add a trusted backend that handles Discord OAuth2 and talks to the running bot through an authenticated API. Configure the OAuth client ID, client secret, redirect URI, and bot credentials as private server-side environment variables. Never place a bot token or OAuth client secret in browser JavaScript or commit secrets to this repository.
+The dashboard currently supports sign-in, permission-filtered server discovery, bot-presence checks, and text-channel discovery. Saving per-server feature settings is the next integration step; the feature cards are not yet live controls.
+
+Never place a bot token or OAuth client secret in browser JavaScript or commit secrets to this repository.
 
 ## Bot invite
 
