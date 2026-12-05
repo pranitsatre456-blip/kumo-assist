@@ -15,7 +15,7 @@
     .control-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
     .control-heading h1{font:800 clamp(30px,4vw,43px)/1.1 Manrope;margin:9px 0 7px;letter-spacing:-1.8px}
     .control-heading p{margin:0;color:var(--muted);font-size:13px}
-    .control-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    .control-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.discord-account{display:flex;align-items:center;gap:9px;padding:5px 8px 5px 5px;border:1px solid #393448;border-radius:30px;background:#171421}.discord-account[hidden]{display:none}.discord-account img{width:32px;height:32px;border-radius:50%;object-fit:cover;background:#302442}.discord-account strong{display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}.discord-account small{display:block;color:#9e98ad;font-size:8px;margin-top:2px}.discord-account button{border:0;background:transparent;color:#c7b4ff;font:600 9px 'DM Sans',sans-serif;cursor:pointer;padding:6px}
     .status-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #315342;background:#122019;color:#9be0b5;padding:9px 12px;border-radius:30px;font-size:10px;font-weight:700;letter-spacing:.6px}
     .status-chip i{width:7px;height:7px;border-radius:50%;background:#73d99a;box-shadow:0 0 12px #73d99a88}
     .control-grid{display:grid;grid-template-columns:235px minmax(0,1fr);gap:18px;align-items:start}
@@ -93,7 +93,7 @@
 <main class="control-page">
   <div class="control-top">
     <div class="control-heading"><div class="eyebrow">KUMO ASSIST / CONTROL CENTRE</div><h1>Your server. Your controls.</h1><p>Manage your community tools and explore everything Kumo can do.</p></div>
-    <div class="control-actions"><span class="status-chip"><i></i><span id="bot-connection-status">CHECKING BOT STATUS</span></span><a class="button primary" id="discord-login" href="#">Sign in with Discord ↗</a></div>
+    <div class="control-actions"><span class="status-chip"><i></i><span id="bot-connection-status">CHECKING BOT STATUS</span></span><a class="button primary" id="discord-login" href="#">Sign in with Discord ↗</a><div class="discord-account" id="discord-account" hidden><img id="discord-avatar" alt="Discord profile picture"><span><strong id="discord-username">Discord user</strong><small>Connected</small></span><button id="discord-logout" type="button">Sign out</button></div></div>
   </div>
 
   <div class="control-grid">
@@ -191,7 +191,25 @@
     if(!response.ok) throw new Error(data.error||('Request failed (HTTP '+response.status+').'));
     return data;
   };
-  const token=()=>sessionStorage.getItem('kumo_access_token');
+  const token=()=>localStorage.getItem('kumo_access_token');
+  const setAccount=user=>{
+    const account=document.getElementById('discord-account');
+    const avatar=document.getElementById('discord-avatar');
+    const username=document.getElementById('discord-username');
+    const login=document.getElementById('discord-login');
+    const inline=document.getElementById('discord-login-inline');
+    if(!user){account.hidden=true;login.hidden=false;if(inline)inline.hidden=false;return;}
+    username.textContent=user.global_name||user.username||'Discord user';
+    avatar.src=user.avatar&&user.id?'https://cdn.discordapp.com/avatars/'+user.id+'/'+user.avatar+'.png?size=96':'https://cdn.discordapp.com/embed/avatars/'+(Number(BigInt(user.id||'0')%6n))+'.png';
+    account.hidden=false;login.hidden=true;if(inline)inline.hidden=true;
+  };
+  document.getElementById('discord-logout').addEventListener('click',()=>{
+    localStorage.removeItem('kumo_access_token');
+    document.getElementById('guild-list').hidden=true;
+    document.getElementById('server-settings').hidden=true;
+    setAccount(null);
+    showMessage('Connect your Discord account','Sign in to load servers where you have permission to manage them.');
+  });
   const renderGuilds=guilds=>{
     guildList.replaceChildren(); guildList.hidden=false; authStatus.hidden=true;
     if(!guilds.length){guildList.hidden=true;showMessage('No manageable servers found','Your Discord account needs Manage Server or Administrator permission on a server.');return;}
@@ -256,15 +274,16 @@
       if(ticket){
         history.replaceState(null,'',location.pathname+location.search);
         const redeemed=await request('/api/auth/redeem',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket})});
-        sessionStorage.setItem('kumo_access_token',redeemed.accessToken);
+        localStorage.setItem('kumo_access_token',redeemed.accessToken);
       }else if(authError){
         history.replaceState(null,'',location.pathname+location.search);
         showMessage('Discord sign-in failed',authError==='oauth_not_configured'?'Discord sign-in is not configured.':'Please try signing in again.');
       }
-      const access=token();if(!access)return;
-      const data=await request('/api/guilds',access);renderGuilds(data.guilds||[]);
+      const access=token();if(!access){setAccount(null);return;}
+      const data=await request('/api/guilds',access);setAccount(data.user);renderGuilds(data.guilds||[]);
     }catch(error){
-      if(error.message.includes('expired')||error.message.includes('Sign in'))sessionStorage.removeItem('kumo_access_token');
+      if(error.message.includes('expired')||error.message.includes('Sign in'))localStorage.removeItem('kumo_access_token');
+      setAccount(null);
       if(botStatus)botStatus.textContent='CONNECTION ISSUE';
       showMessage('Could not load your servers',error.message||'Please refresh and try again.');
     }
